@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DiGi World Time & Weather</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 50%, #f0f9ff 100%);
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --primary-blue: #00a8ff;
+            --primary-green: #00cc66;
+            --primary-red: #ff4757;
+            --stat-bg: #f8fafc;
+            --shadow: 0 12px 30px rgba(0, 168, 255, 0.12);
+        }
+
+        body.dark-mode {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --stat-bg: #0f172a;
+            --shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 20px 15px 40px;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .container {
+            max-width: 780px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--card-bg);
+            padding: 14px 20px;
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+            border-bottom: 4px solid var(--primary-blue);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand img {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--primary-green);
+            background: #fff;
+        }
+
+        .brand-text h1 {
+            font-size: 1.45rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, #00a8ff, #00cc66);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.3px;
+        }
+
+        .brand-text p {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .theme-btn {
+            background: linear-gradient(135deg, #00a8ff, #0077cc);
+            color: #fff;
+            border: none;
+            padding: 9px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0, 168, 255, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .theme-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Search Section */
+        .search-card {
+            background: var(--card-bg);
+            padding: 18px;
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            min-width: 210px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 13px 16px;
+            font-size: 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            background: var(--stat-bg);
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary-blue);
+        }
+
+        .btn {
+            padding: 13px 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #fff;
+            cursor: pointer;
+            transition: transform 0.15s, opacity 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-search {
+            background: linear-gradient(135deg, #00a8ff, #0077cc);
+            box-shadow: 0 4px 12px rgba(0, 168, 255, 0.3);
+        }
+
+        .btn-loc {
+            background: linear-gradient(135deg, #00cc66, #00994d);
+            box-shadow: 0 4px 12px rgba(0, 204, 102, 0.3);
+        }
+
+        /* Autocomplete Dropdown */
+        .suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--card-bg);
+            border: 2px solid var(--primary-blue);
+            border-radius: 12px;
+            margin-top: 6px;
+            max-height: 260px;
+            overflow-y: auto;
+            z-index: 100;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+            display: none;
+        }
+
+        .suggestion-item {
+            padding: 11px 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+            transition: background 0.15s;
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-item:hover {
+            background: rgba(0, 168, 255, 0.12);
+        }
+
+        .sugg-main {
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .sugg-sub {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Quick Cities */
+        .quick-cities {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+        }
+
+        .chip {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            border: 1.5px solid var(--border-color);
+            background: var(--stat-bg);
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chip:hover {
+            border-color: var(--primary-blue);
+            background: var(--primary-blue);
+            color: #fff;
+        }
+
+        /* Main Result Card */
+        .main-card {
+            background: var(--card-bg);
+            border-radius: 22px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            border-top: 5px solid var(--primary-green);
+        }
+
+        .hero-banner {
+            background: linear-gradient(135deg, #00a8ff 0%, #0077cc 55%, #00cc66 100%);
+            color: #ffffff;
+            padding: 26px 24px;
+            text-align: center;
+            position: relative;
+        }
+
+        .location-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(6px);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .city-title {
+            font-size: 1.85rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .country-subtitle {
+            font-size: 0.98rem;
+            opacity: 0.92;
+            margin-bottom: 18px;
+        }
+
+        .clock-box {
+            background: rgba(0, 0, 0, 0.2);
+            display: inline-block;
+            padding: 14px 28px;
+            border-radius: 16px;
+            margin-bottom: 10px;
+        }
+
+        .live-time {
+            font-size: 2.8rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .live-date {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-top: 4px;
+            opacity: 0.95;
+        }
+
+        .tz-info {
+            font-size: 0.82rem;
+            opacity: 0.85;
+            margin-top: 6px;
+        }
+
+        /* Weather Body */
+        .weather-body {
+            padding: 24px;
+        }
+
+        .weather-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding-bottom: 20px;
+            border-bottom: 2px dashed var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        .weather-main {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .weather-icon {
+            font-size: 3.8rem;
+            line-height: 1;
+        }
+
+        .temp-value {
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: var(--primary-blue);
+        }
+
+        .weather-desc {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .day-status {
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            background: rgba(0, 204, 102, 0.15);
+            color: #00994d;
+        }
+
+        body.dark-mode .day-status {
+            color: #4ade80;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 14px;
+        }
+
+        .stat-box {
+            background: var(--stat-bg);
+            padding: 16px;
+            border-radius: 14px;
+            text-align: center;
+            border-left: 4px solid var(--primary-blue);
+        }
+
+        .stat-box.green {
+            border-left-color: var(--primary-green);
+        }
+
+        .stat-box.red {
+            border-left-color: var(--primary-red);
+        }
+
+        .stat-label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .stat-val {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .status-msg {
+            text-align: center;
+            padding: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--primary-red);
+            display: none;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 22px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        @media (max-width: 520px) {
+            .live-time { font-size: 2.1rem; }
+            .city-title { font-size: 1.45rem; }
+            .brand-text h1 { font-size: 1.2rem; }
+            .search-bar .btn { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <header class="header">
+        <div class="brand">
+            <img src="https://i.imgur.com/GLqbAYC.png" alt="DiGi Logo" onerror="this.style.display='none'">
+            <div class="brand-text">
+                <h1>DiGi World Time</h1>
+                <p>Live Global Clock & Weather</p>
+            </div>
+        </div>
+        <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">🌙 Dark</button>
+    </header>
+
+    <!-- Search Card -->
+    <div class="search-card">
+        <div class="search-bar">
+            <div class="input-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="രാജ്യമോ നഗരമോ ടൈപ്പ് ചെയ്യുക (ഉദാ: Dubai, London)..." autocomplete="off">
+                <div id="suggestions" class="suggestions"></div>
+            </div>
+            <button class="btn btn-search" onclick="manualSearch()">🔍 Search</button>
+            <button class="btn btn-loc" onclick="detectUserLocation()">📍 My Location</button>
+        </div>
+
+        <div class="quick-cities">
+            <button class="chip" onclick="selectPreset('Dubai', 'United Arab Emirates', 'AE', 25.2048, 55.2708)">🇦🇪 Dubai</button>
+            <button class="chip" onclick="selectPreset('Riyadh', 'Saudi Arabia', 'SA', 24.7136, 46.6753)">🇸🇦 Riyadh</button>
+            <button class="chip" onclick="selectPreset('Doha', 'Qatar', 'QA', 25.2854, 51.5310)">🇶🇦 Doha</button>
+            <button class="chip" onclick="selectPreset('London', 'United Kingdom', 'GB', 51.5074, -0.1278)">🇬🇧 London</button>
+            <button class="chip" onclick="selectPreset('New York', 'United States', 'US', 40.7128, -74.0060)">🇺🇸 New York</button>
+            <button class="chip" onclick="selectPreset('Singapore', 'Singapore', 'SG', 1.3521, 103.8198)">🇸🇬 Singapore</button>
+            <button class="chip" onclick="selectPreset('Tokyo', 'Japan', 'JP', 35.6762, 139.6503)">🇯🇵 Tokyo</button>
+        </div>
+        <div id="statusMsg" class="status-msg"></div>
+    </div>
+
+    <!-- Main Time & Weather Card -->
+    <main class="main-card">
+        <div class="hero-banner">
+            <div id="locationBadge" class="location-badge">📍 Detecting your location...</div>
+            <div id="cityTitle" class="city-title">Loading...</div>
+            <div id="countrySubtitle" class="country-subtitle">Please wait</div>
+
+            <div class="clock-box">
+                <div id="liveTime" class="live-time">--:--:--</div>
+                <div id="liveDate" class="live-date">---</div>
+            </div>
+            <div id="tzInfo" class="tz-info">Timezone: --</div>
+        </div>
+
+        <div class="weather-body">
+            <div class="weather-top">
+                <div class="weather-main">
+                    <div id="weatherIcon" class="weather-icon">🌤️</div>
+                    <div>
+                        <div id="tempValue" class="temp-value">--°C</div>
+                        <div id="weatherDesc" class="weather-desc">Loading weather...</div>
+                    </div>
+                </div>
+                <div id="dayStatus" class="day-status">☀️ Day Time</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box red">
+                    <div class="stat-label">🌡️ Feels Like</div>
+                    <div id="feelsLike" class="stat-val">--°C</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">💧 Humidity</div>
+                    <div id="humidity" class="stat-val">--%</div>
+                </div>
+                <div class="stat-box green">
+                    <div class="stat-label">💨 Wind Speed</div>
+                    <div id="windSpeed" class="stat-val">-- km/h</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="footer">
+        Powered by DiGi HuB • Live Time & Weather
+    </div>
+</div>
+
+<script>
+    let currentTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata";
+    let clockInterval = null;
+    let searchTimeout = null;
+    let latestResults = [];
+
+    const searchInput = document.getElementById("searchInput");
+    const suggestionsBox = document.getElementById("suggestions");
+    const statusMsg = document.getElementById("statusMsg");
+
+    // Convert 2-letter country code to Flag Emoji
+    function getFlagEmoji(countryCode) {
+        if (!countryCode || countryCode.length !== 2) return "🌍";
+        const codePoints = countryCode
+            .toUpperCase()
+            .split('')
+            .map(char => 127397 + char.charCodeAt());
+        return String.fromCodePoint(...codePoints);
+    }
+
+    // WMO Weather Code mapping
+    function getWeatherDetails(code, isDay) {
+        const map = {
+            0: { text: "Clear Sky", icon: isDay ? "☀️" : "🌙" },
+            1: { text: "Mainly Clear", icon: isDay ? "🌤️" : "🌙" },
+            2: { text: "Partly Cloudy", icon: isDay ? "⛅" : "☁️" },
+            3: { text: "Overcast", icon: "☁️" },
+            45: { text: "Foggy", icon: "🌫️" },
+            48: { text: "Depositing Rime Fog", icon: "🌫️" },
+            51: { text: "Light Drizzle", icon: "🌦️" },
+            53: { text: "Moderate Drizzle", icon: "🌦️" },
+            55: { text: "Dense Drizzle", icon: "🌧️" },
+            61: { text: "Slight Rain", icon: "🌧️" },
+            63: { text: "Moderate Rain", icon: "🌧️" },
+            65: { text: "Heavy Rain", icon: "⛈️" },
+            71: { text: "Slight Snow", icon: "❄️" },
+            73: { text: "Moderate Snow", icon: "❄️" },
+            75: { text: "Heavy Snow", icon: "❄️" },
+            80: { text: "Rain Showers", icon: "🌦️" },
+            81: { text: "Moderate Showers", icon: "🌧️" },
+            82: { text: "Violent Showers", icon: "⛈️" },
+            95: { text: "Thunderstorm", icon: "⛈️" },
+            96: { text: "Thunderstorm & Hail", icon: "⛈️" },
+            99: { text: "Heavy Thunderstorm", icon: "⛈️" }
+        };
+        return map[code] || { text: "Weather Updated", icon: isDay ? "🌤️" : "🌙" };
+    }
+
+    // Start Live Ticking Clock
+    function startClock(timeZone) {
+        currentTimeZone = timeZone;
+        if (clockInterval) clearInterval(clockInterval);
+
+        function updateTick() {
+            try {
+                const now = new Date();
+                const timeStr = new Intl.DateTimeFormat('en-US', {
+                    timeZone: currentTimeZone,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true
+                }).format(now);
+
+                const dateStr = new Intl.DateTimeFormat('en-US', {
+                    timeZone: currentTimeZone,
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                }).format(now);
+
+                document.getElementById("liveTime").textContent = timeStr;
+                document.getElementById("liveDate").textContent = dateStr;
+                document.getElementById("tzInfo").textContent = `Timezone: ${currentTimeZone}`;
+            } catch (e) {
+                document.getElementById("liveTime").textContent = new Date().toLocaleTimeString();
+            }
+        }
+
+        updateTick();
+        clockInterval = setInterval(updateTick, 1000);
+    }
+
+    // Fetch Weather & Timezone from Open-Meteo
+    async function loadLocationData(city, subtitle, countryCode, lat, lon, badgeText) {
+        showStatus("");
+        suggestionsBox.style.display = "none";
+
+        const flag = getFlagEmoji(countryCode);
+        document.getElementById("locationBadge").textContent = badgeText;
+        document.getElementById("cityTitle").textContent = `${flag} ${city}`;
+        document.getElementById("countrySubtitle").textContent = subtitle || "";
+
+        try {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&timezone=auto`;
+            const res = await fetch(url);
+            const data = await res.json();
+
+            if (data.timezone) {
+                startClock(data.timezone);
+            }
+
+            if (data.current) {
+                const cur = data.current;
+                const isDay = cur.is_day === 1;
+                const wInfo = getWeatherDetails(cur.weather_code, isDay);
+
+                document.getElementById("weatherIcon").textContent = wInfo.icon;
+                document.getElementById("tempValue").textContent = `${Math.round(cur.temperature_2m)}°C`;
+                document.getElementById("weatherDesc").textContent = wInfo.text;
+                document.getElementById("feelsLike").textContent = `${Math.round(cur.apparent_temperature)}°C`;
+                document.getElementById("humidity").textContent = `${cur.relative_humidity_2m}%`;
+                document.getElementById("windSpeed").textContent = `${cur.wind_speed_10m} km/h`;
+                document.getElementById("dayStatus").textContent = isDay ? "☀️ Day Time" : "🌙 Night Time";
+            }
+        } catch (err) {
+            showStatus("കാലാവസ്ഥാ വിവരങ്ങൾ ലഭ്യമാക്കുന്നതിൽ പിശക് സംഭവിച്ചു. ഇന്റർനെറ്റ് പരിശോധിക്കുക.");
+        }
+    }
+
+    // Live Autocomplete Input
+    searchInput.addEventListener("input", () => {
+        const query = searchInput.value.trim();
+        clearTimeout(searchTimeout);
+
+        if (query.length < 2) {
+            suggestionsBox.style.display = "none";
+            return;
+        }
+
+        searchTimeout = setTimeout(() => fetchSuggestions(query), 300);
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            manualSearch();
+        }
+    });
+
+    async function fetchSuggestions(query) {
+        try {
+            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=8&language=en&format=json`);
+            const data = await res.json();
+            latestResults = data.results || [];
+
+            if (latestResults.length === 0) {
+                suggestionsBox.innerHTML = `<div class="suggestion-item"><span class="sugg-sub">സ്ഥലം കണ്ടെത്താനായില്ല</span></div>`;
+                suggestionsBox.style.display = "block";
+                return;
+            }
+
+            suggestionsBox.innerHTML = latestResults.map((place, index) => {
+                const flag = getFlagEmoji(place.country_code);
+                const sub = [place.admin1, place.country].filter(Boolean).join(", ");
+                return `
+                    <div class="suggestion-item" onclick="chooseSuggestion(${index})">
+                        <div>
+                            <div class="sugg-main">${flag} ${place.name}</div>
+                            <div class="sugg-sub">${sub}</div>
+                        </div>
+                        <span style="font-size:0.8rem; color:#00a8ff; font-weight:700;">Select</span>
+                    </div>
+                `;
+            }).join("");
+            suggestionsBox.style.display = "block";
+        } catch (err) {
+            suggestionsBox.style.display = "none";
+        }
+    }
+
+    function chooseSuggestion(index) {
+        const place = latestResults[index];
+        if (!place) return;
+        const sub = [place.admin1, place.country].filter(Boolean).join(", ");
+        searchInput.value = place.name;
+        loadLocationData(place.name, sub, place.country_code, place.latitude, place.longitude, "🌍 Selected Location");
+    }
+
+    async function manualSearch() {
+        const query = searchInput.value.trim();
+        if (!query) {
+            showStatus("ദയവായി ഒരു രാജ്യത്തിന്റെയോ നഗരത്തിന്റെയോ പേര് നൽകുക.");
+            return;
+        }
+        await fetchSuggestions(query);
+        if (latestResults.length > 0) {
+            chooseSuggestion(0);
+        } else {
+            showStatus("ഈ പേരിൽ സ്ഥലം കണ്ടെത്താനായില്ല. മറ്റൊരു പേര് ശ്രമിക്കുക.");
+        }
+    }
+
+    function selectPreset(city, country, code, lat, lon) {
+        searchInput.value = city;
+        loadLocationData(city, country, code, lat, lon, "🌍 Selected Location");
+    }
+
+    // Auto-detect Current Location (GPS with automatic IP fallback)
+    function detectUserLocation() {
+        document.getElementById("locationBadge").textContent = "📍 Detecting your location...";
+        searchInput.value = "";
+
+        if ("geolocation" in navigator) {
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const lat = pos.coords.latitude;
+                    const lon = pos.coords.longitude;
+                    try {
+                        const geoRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+                        const geo = await geoRes.json();
+                        const city = geo.city || geo.locality || geo.principalSubdivision || "Your Location";
+                        const sub = [geo.principalSubdivision, geo.countryName].filter(Boolean).join(", ");
+                        loadLocationData(city, sub, geo.countryCode, lat, lon, "📍 Your Current Location");
+                    } catch {
+                        loadLocationData("Your Location", "GPS Detected", "", lat, lon, "📍 Your Current Location");
+                    }
+                },
+                () => fallbackToIPLocation(),
+                { timeout: 6000 }
+            );
+        } else {
+            fallbackToIPLocation();
+        }
+    }
+
+    async function fallbackToIPLocation() {
+        try {
+            const res = await fetch("https://get.geojs.io/v1/ip/geo.json");
+            const data = await res.json();
+            const city = data.city || data.region || "Your Location";
+            const sub = [data.region, data.country].filter(Boolean).join(", ");
+            loadLocationData(city, sub, data.country_code, parseFloat(data.latitude), parseFloat(data.longitude), "📍 Your Current Location");
+        } catch {
+            // Final fallback if offline or blocked
+            loadLocationData("Kozhikode", "Kerala, India", "IN", 11.2588, 75.7804, "📍 Default Location");
+        }
+    }
+
+    function showStatus(msg) {
+        statusMsg.textContent = msg;
+        statusMsg.style.display = msg ? "block" : "none";
+    }
+
+    function toggleTheme() {
+        const isDark = document.body.classList.toggle("dark-mode");
+        document.getElementById("themeToggle").textContent = isDark ? "☀️ Light" : "🌙 Dark";
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener("click", (e) => {
+        if (!e.target.closest(".input-wrapper")) {
+            suggestionsBox.style.display = "none";
+        }
+    });
+
+    // Run on page load
+    detectUserLocation();
+</script>
+
+</body>
+</html>
